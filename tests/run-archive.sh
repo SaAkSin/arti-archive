@@ -39,7 +39,8 @@ seven() {
 }
 if command -v 7z > /dev/null; then
   for FILE in plain.zip stored.zip best.7z; do seven "$FILE" ''; done
-  seven aes.zip 비밀
+  # Other programs and systems have other encodings for a password in Korean. README.md warns about it.
+  [ "$PLATFORM" != linux64 ] || seven aes.zip 비밀
   seven aes128.zip secret
   seven old.zip secret
   7z l plain.zip | grep -q '폴더/한글.txt'
