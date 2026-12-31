@@ -1,0 +1,16 @@
+package ArtiArchiveComponents;
+
+{$DESCRIPTION 'Arti Archive: lists, extracts and makes ZIP, 7z, TAR and other archives'}
+
+requires
+  rtl,
+  vcl,
+  designide;
+
+contains
+  ArchiveReg in '../design/ArchiveReg.pas',
+  ArtiArchive.Components in '../src/ArtiArchive.Components.pas',
+  ArtiArchive.Files in '../src/ArtiArchive.Files.pas',
+  ArtiArchive.Lib in '../src/ArtiArchive.Lib.pas';
+
+end.

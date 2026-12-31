@@ -1,0 +1,45 @@
+#!/bin/sh
+# Compiles and runs the tests that need only Free Pascal and the library. Set FPC to the compiler.
+# The library comes from scripts/build-libarchive.sh, or ARTI_ARCHIVE names its directory. On Windows this needs Git Bash.
+set -e
+cd "$(dirname "$0")/.."
+case "$(uname -sm)" in
+  "Darwin arm64") PLATFORM=macos-arm64 ;;
+  Darwin*) PLATFORM=macos-x64 ;;
+  MINGW* | MSYS*) PLATFORM=win64 ;;
+  *) PLATFORM=linux64 ;;
+esac
+# The unit asks for the same functions that the library shows.
+sed -n "s/^    Get(\([a-z0-9_]*\), '\1');/\1/p" src/ArtiArchive.Lib.pas | tr -d '\r' | diff - native/exports.txt
+
+OUT=build/tests/archive
+rm -rf "$OUT"
+mkdir -p "$OUT/work"
+ARTI_ARCHIVE=${ARTI_ARCHIVE:-$PWD/build/libarchive/$PLATFORM}
+export ARTI_ARCHIVE
+# shellcheck disable=SC2086
+"${FPC:-fpc}" $FPCFLAGS -Mdelphi -Sh -vew -gl -gh -Cr -Co -Fusrc "-FU$OUT" "-FE$OUT" tests/ArchiveTests.dpr
+HEAPTRC="log=$OUT/heap.log" "$OUT/ArchiveTests" tests/archives "$OUT/work" > "$OUT/log.txt" || {
+  grep -v '^ok' "$OUT/log.txt"
+  exit 1
+}
+grep -c '^ok' "$OUT/log.txt"
+grep '^0 unfreed memory blocks' "$OUT/heap.log"
+
+# Other programs have to understand what was written.
+cd "$OUT/work"
+if command -v 7z > /dev/null; then
+  for FILE in plain.zip stored.zip best.7z all.tar; do 7z t "$FILE" > /dev/null; done
+  7z t -p비밀 aes.zip > /dev/null
+  7z t -psecret aes128.zip > /dev/null
+  7z t -psecret old.zip > /dev/null
+  7z l plain.zip | grep -q '폴더/한글.txt'
+  7z l best.7z | grep -q '폴더/한글.txt'
+  echo "7-Zip reads the ZIP and 7z files."
+else
+  echo "Left out: 7-Zip is not here."
+fi
+if [ "$PLATFORM" != win64 ]; then
+  for FILE in all.tar all.tar.gz all.tar.bz2 all.tar.xz; do tar tf "$FILE" > /dev/null; done
+  echo "tar reads the TAR files."
+fi
