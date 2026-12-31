@@ -8,6 +8,37 @@
   ],
   "compiler": "3.2.4",
   "studio": "0.2.2",
+  "libraries": [
+    {
+      "name": "libarchive",
+      "unit": "ArtiArchive.Lib",
+      "license": "BSD-2-Clause",
+      "files": {
+        "macos-arm64": {
+          "version": "3.8.12",
+          "system": "11.0",
+          "url": "https://github.com/SaAkSin/arti-archive/releases/download/libarchive-3.8.12-1/macos-arm64.tar.gz",
+          "hash": "sha256:7a10e8eed60e0645277daa729e6a30ff857d379d473cb55ca6a8b9b93ab592b9"
+        },
+        "macos-x64": {
+          "version": "3.8.12",
+          "system": "11.0",
+          "url": "https://github.com/SaAkSin/arti-archive/releases/download/libarchive-3.8.12-1/macos-x64.tar.gz",
+          "hash": "sha256:b1ced541025400495fc57821bfdc34ee2947060a0e9b59619cc6b0834e1c307e"
+        },
+        "linux64": {
+          "version": "3.8.12",
+          "url": "https://github.com/SaAkSin/arti-archive/releases/download/libarchive-3.8.12-1/linux64.tar.gz",
+          "hash": "sha256:eef0cbb5bf2707952079d0f668afe003902f0f2269759ced915f154731a3fdaa"
+        },
+        "win64": {
+          "version": "3.8.12",
+          "url": "https://github.com/SaAkSin/arti-archive/releases/download/libarchive-3.8.12-1/win64.tar.gz",
+          "hash": "sha256:3824e43449d8c7f545f7da3f159244a3c57d6a763b2e0b87cbd1c584bdf6a616"
+        }
+      }
+    }
+  ],
   "units": [
     "src"
   ],
