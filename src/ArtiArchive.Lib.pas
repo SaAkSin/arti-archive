@@ -131,6 +131,10 @@ var
   archive_entry_set_pathname_utf8, archive_entry_set_symlink_utf8: procedure(Entry: PArchiveEntry;
     Name: PAnsiChar); cdecl;
 
+  { For Windows, where wchar_t is UTF-16 }
+  archive_entry_copy_pathname_w, archive_entry_copy_symlink_w: procedure(Entry: PArchiveEntry;
+    Name: PWideChar); cdecl;
+
   { Those of native/artiarchive.c }
   arti_archive_raw_name: function(Entry: PArchiveEntry; What: Integer): PAnsiChar; cdecl;
   { Libarchive needs a locale with UTF-8 for names. Call this before it, and arti_archive_leave with the result. }
@@ -263,6 +267,8 @@ begin
     Get(archive_version_string, 'archive_version_string');
     Get(archive_entry_new, 'archive_entry_new');
     Get(archive_entry_free, 'archive_entry_free');
+    Get(archive_entry_copy_pathname_w, 'archive_entry_copy_pathname_w');
+    Get(archive_entry_copy_symlink_w, 'archive_entry_copy_symlink_w');
     Get(archive_entry_filetype, 'archive_entry_filetype');
     Get(archive_entry_hardlink_utf8, 'archive_entry_hardlink_utf8');
     Get(archive_entry_is_data_encrypted, 'archive_entry_is_data_encrypted');

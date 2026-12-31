@@ -1027,7 +1027,7 @@ end;
 procedure TArchiveWriter.Header(const Name: string; Kind: Cardinal; Size: Int64; Modified: TDateTime; Mode: Integer;
   const Target: string);
 var
-  Clean: string;
+  Clean, Given: string;
   Before: Pointer;
 begin
   if FFinished then
@@ -1055,14 +1055,23 @@ begin
       Open;
     archive_entry_free(FEntry);
     FEntry := archive_entry_new();
+    Given := Clean;
     if Kind = AE_IFDIR then
-      archive_entry_set_pathname_utf8(FEntry, PAnsiChar(Clean + '/'))
-    else
-      archive_entry_set_pathname_utf8(FEntry, PAnsiChar(Clean));
+      Given := Given + '/';
+    {$ifdef MSWINDOWS}
+    { There libarchive makes the other encodings only of this one. }
+    archive_entry_copy_pathname_w(FEntry, PWideChar(UTF8Decode(Given)));
+    {$else}
+    archive_entry_set_pathname_utf8(FEntry, PAnsiChar(Given));
+    {$endif}
     archive_entry_set_filetype(FEntry, Kind);
     archive_entry_set_perm(FEntry, Mode and &777);
     if Kind = AE_IFLNK then
+      {$ifdef MSWINDOWS}
+      archive_entry_copy_symlink_w(FEntry, PWideChar(UTF8Decode(ComposeHangul(Target))));
+      {$else}
       archive_entry_set_symlink_utf8(FEntry, PAnsiChar(ComposeHangul(Target)));
+      {$endif}
     archive_entry_set_size(FEntry, Size);
     if Modified = 0 then
       Modified := Now;

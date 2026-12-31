@@ -60,6 +60,8 @@ archive_version_details
 archive_version_string
 archive_entry_new
 archive_entry_free
+archive_entry_copy_pathname_w
+archive_entry_copy_symlink_w
 archive_entry_filetype
 archive_entry_hardlink_utf8
 archive_entry_is_data_encrypted

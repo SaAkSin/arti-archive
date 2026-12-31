@@ -33,11 +33,15 @@ case $PLATFORM in
   macos-*) export LC_ALL=en_US.UTF-8 ;;
   linux64) export LC_ALL=C.UTF-8 ;;
 esac
+# seven <file> <password>
+seven() {
+  7z t "-p$2" "$1" > 7z.log 2>&1 || { cat 7z.log; echo "7-Zip cannot read $1."; exit 1; }
+}
 if command -v 7z > /dev/null; then
-  for FILE in plain.zip stored.zip best.7z all.tar; do 7z t "$FILE" > /dev/null; done
-  7z t -p비밀 aes.zip > /dev/null
-  7z t -psecret aes128.zip > /dev/null
-  7z t -psecret old.zip > /dev/null
+  for FILE in plain.zip stored.zip best.7z all.tar; do seven "$FILE" ''; done
+  seven aes.zip 비밀
+  seven aes128.zip secret
+  seven old.zip secret
   7z l plain.zip | grep -q '폴더/한글.txt'
   7z l best.7z | grep -q '폴더/한글.txt'
   echo "7-Zip reads the ZIP and 7z files."
