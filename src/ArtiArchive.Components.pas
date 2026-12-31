@@ -930,7 +930,7 @@ begin
   if Handle = INVALID_HANDLE_VALUE then
     raise EArchive.CreateFmt('The folder %s cannot be read.', [Path]);
   repeat
-    Names.Add(string(UTF8Encode(UnicodeString(PWideChar(@Data.cFileName[0])))));
+    Names.Add(Plain(UTF8Encode(UnicodeString(PWideChar(@Data.cFileName[0])))));
   until not FindNextFileW(Handle, Data);
   Windows.FindClose(Handle);
 end;

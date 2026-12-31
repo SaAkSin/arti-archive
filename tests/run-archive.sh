@@ -28,6 +28,11 @@ grep '^0 unfreed memory blocks' "$OUT/heap.log"
 
 # Other programs have to understand what was written.
 cd "$OUT/work"
+# 7-Zip takes the password in the encoding of the locale.
+case $PLATFORM in
+  macos-*) export LC_ALL=en_US.UTF-8 ;;
+  linux64) export LC_ALL=C.UTF-8 ;;
+esac
 if command -v 7z > /dev/null; then
   for FILE in plain.zip stored.zip best.7z all.tar; do 7z t "$FILE" > /dev/null; done
   7z t -p비밀 aes.zip > /dev/null

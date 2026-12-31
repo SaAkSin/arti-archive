@@ -16,8 +16,8 @@
 #include <pthread.h>
 #endif
 
-/* The name, when the archive had it as bytes of an encoding that it does not name, as old ZIP files do. NULL when the
- * library knows the encoding, and archive_entry_*_utf8 have the name then. What: 0 the name, 1 what a symbolic link
+/* The name, when the archive had it as bytes of an encoding that it does not name, as old ZIP files do. NULL when
+ * only the library knows it, and archive_entry_*_utf8 have the name then. What: 0 the name, 1 what a symbolic link
  * points to, 2 the file that this entry is another name of. */
 const char *arti_archive_raw_name(struct archive_entry *entry, int what)
 {
@@ -28,7 +28,9 @@ const char *arti_archive_raw_name(struct archive_entry *entry, int what)
 			return NULL;
 		name = &entry->ae_linkname;
 	}
-	if (name->aes_set != AES_SET_MBS)
+	/* On Windows the library also makes UTF-16 of these bytes, one letter of each. What it could read is there only as
+	 * UTF-16. On other systems the bytes can also be UTF-8 that it made itself. */
+	if (!(name->aes_set & AES_SET_MBS))
 		return NULL;
 	return name->aes_mbs.s;
 }

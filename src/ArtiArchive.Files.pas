@@ -161,6 +161,8 @@ function FormatOfName(const FileName: string): TArchiveFormat;
 procedure FindVolumes(const FileName: string; Names: TStrings);
 { The name of a file for the functions of SysUtils and Classes, whatever the encoding of the system is }
 function OsName(const Utf8: string): RawByteString;
+{ The bytes without the mark of an encoding, so that putting them together with another string converts nothing }
+function Plain(const Bytes: RawByteString): string;
 { Puts Korean letters together that a Mac took apart }
 function ComposeHangul(const Utf8: string): string;
 
@@ -184,7 +186,6 @@ begin
   {$endif}
 end;
 
-{ Without the mark of an encoding, so that putting it together with another string converts nothing }
 function Plain(const Bytes: RawByteString): string;
 begin
   SetString(Result, PAnsiChar(Bytes), Length(Bytes));

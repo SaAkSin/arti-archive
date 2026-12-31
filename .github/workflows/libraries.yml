@@ -1,6 +1,6 @@
 name: Libraries
-# Builds libarchive for the four platforms and tests the package with it on each. On main it then makes the release with the
-# libraries, when there is none yet with this name. It never changes a release.
+# Builds libarchive for the four platforms and tests the package with it on each. On main it then makes the release with
+# the libraries, when there is none yet with this name. It never changes a release.
 on:
   push:
     paths:
@@ -14,7 +14,10 @@ on:
 permissions:
   contents: read
 
-concurrency: libraries-${{ github.ref }}
+concurrency:
+  group: libraries-${{ github.ref }}
+  # A newer commit makes the tests of the older one useless. On main a release may be on its way.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   FPC_VERSION: 3.2.4
@@ -26,15 +29,36 @@ jobs:
     container: almalinux:8
     timeout-minutes: 40
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The library is built again only when something that goes into it has changed.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: library
+        with:
+          path: |
+            build/libarchive/linux64
+            build/libarchive/linux64.tar.gz
+            build/libarchive/linux64.hash
+          key: library-linux64-${{ hashFiles('native/**', 'scripts/build-libarchive.sh', 'scripts/sources.sh', 'scripts/collect-notices.sh') }}
       - name: Tools
+        if: steps.library.outputs.cache-hit != 'true'
         run: |
           dnf -y -q install dnf-plugins-core
           dnf config-manager --set-enabled powertools
           dnf -y -q install gcc make cmake git diffutils binutils findutils
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        if: steps.library.outputs.cache-hit != 'true'
+        run: scripts/build-libarchive.sh linux64
+      # At once, so that it is also there after tests that failed
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.library.outputs.cache-hit != 'true'
         with:
-          persist-credentials: false
-      - run: scripts/build-libarchive.sh linux64
+          path: |
+            build/libarchive/linux64
+            build/libarchive/linux64.tar.gz
+            build/libarchive/linux64.hash
+          key: ${{ steps.library.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux64
@@ -46,12 +70,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - name: Tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64 cmake
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: scripts/build-libarchive.sh win64
+      # The library is built again only when something that goes into it has changed.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: library
+        with:
+          path: |
+            build/libarchive/win64
+            build/libarchive/win64.tar.gz
+            build/libarchive/win64.hash
+          key: library-win64-${{ hashFiles('native/**', 'scripts/build-libarchive.sh', 'scripts/sources.sh', 'scripts/collect-notices.sh') }}
+      - name: Tools
+        if: steps.library.outputs.cache-hit != 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64 cmake
+      - name: Build
+        if: steps.library.outputs.cache-hit != 'true'
+        run: scripts/build-libarchive.sh win64
+      # At once, so that it is also there after tests that failed
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.library.outputs.cache-hit != 'true'
+        with:
+          path: |
+            build/libarchive/win64
+            build/libarchive/win64.tar.gz
+            build/libarchive/win64.hash
+          key: ${{ steps.library.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: win64
@@ -74,19 +119,43 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: scripts/build-libarchive.sh ${{ matrix.platform }}
+      # The library is built again only when something that goes into it has changed.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: library
+        with:
+          path: |
+            build/libarchive/${{ matrix.platform }}
+            build/libarchive/${{ matrix.platform }}.tar.gz
+            build/libarchive/${{ matrix.platform }}.hash
+          key: library-${{ matrix.platform }}-${{ hashFiles('native/**', 'scripts/build-libarchive.sh', 'scripts/sources.sh', 'scripts/collect-notices.sh') }}
+      - name: Build
+        if: steps.library.outputs.cache-hit != 'true'
+        run: scripts/build-libarchive.sh ${{ matrix.platform }}
+      # At once, so that it is also there after tests that failed
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.library.outputs.cache-hit != 'true'
+        with:
+          path: |
+            build/libarchive/${{ matrix.platform }}
+            build/libarchive/${{ matrix.platform }}.tar.gz
+            build/libarchive/${{ matrix.platform }}.hash
+          key: ${{ steps.library.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.platform }}
           path: |
             build/libarchive/${{ matrix.platform }}.tar.gz
             build/libarchive/${{ matrix.platform }}.hash
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fpc.dmg
+          key: fpc.dmg-${{ env.FPC_VERSION }}
       - name: Free Pascal
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/fpc.dmg" \
+          [ -f fpc.dmg ] || curl -fsSL --retry 3 -o "fpc.dmg" \
             "https://downloads.sourceforge.net/project/freepascal/Mac%20OS%20X/$FPC_VERSION/fpc-$FPC_VERSION.intelarm64-macosx.dmg"
-          echo "e71fa1d8cd9894299793dac0e15510ae000441501930b57458fdbddb5ff86e05  $RUNNER_TEMP/fpc.dmg" | shasum -a 256 -c -
-          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$RUNNER_TEMP/image" "$RUNNER_TEMP/fpc.dmg"
+          echo "e71fa1d8cd9894299793dac0e15510ae000441501930b57458fdbddb5ff86e05  fpc.dmg" | shasum -a 256 -c -
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$RUNNER_TEMP/image" "fpc.dmg"
           sudo installer -pkg "$RUNNER_TEMP/image/fpc-$FPC_VERSION-intelarm64-macosx.pkg" -target /
       - name: Tests
         run: |
@@ -105,12 +174,16 @@ jobs:
         with:
           name: linux64
           path: build/libarchive
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fpc.deb
+          key: fpc.deb-${{ env.FPC_VERSION }}
       - name: Free Pascal
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/fpc.deb" \
+          [ -f fpc.deb ] || curl -fsSL --retry 3 -o "fpc.deb" \
             "https://downloads.freepascal.org/fpc/dist/$FPC_VERSION/x86_64-linux/fpc_$FPC_VERSION-1_amd64.deb"
-          echo "0fb4300def123538267b608f45318ce9cfb43bfa963ca25bd80a0d27e7088e28  $RUNNER_TEMP/fpc.deb" | sha256sum -c -
-          sudo apt-get install -y -q "$RUNNER_TEMP/fpc.deb"
+          echo "0fb4300def123538267b608f45318ce9cfb43bfa963ca25bd80a0d27e7088e28  fpc.deb" | sha256sum -c -
+          sudo apt-get install -y -q ./fpc.deb
       - name: Tests
         run: |
           mkdir build/libarchive/linux64
@@ -134,9 +207,13 @@ jobs:
         with:
           name: win64
           path: build/libarchive
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fpc.exe
+          key: fpc.exe-${{ env.FPC_VERSION }}
       - name: Free Pascal
         run: |
-          curl -fsSL --retry 3 -o fpc.exe \
+          [ -f fpc.exe ] || curl -fsSL --retry 3 -o fpc.exe \
             "https://downloads.sourceforge.net/project/freepascal/Win32/$FPC_VERSION/fpc-$FPC_VERSION.win32.and.win64.exe"
           echo "9942a8e709704e0f0ab78818d13fe6d6191b49c2244fecab1666556dedf00332  fpc.exe" | sha256sum -c -
           MSYS2_ARG_CONV_EXCL='*' ./fpc.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '/DIR=C:\fpc'
