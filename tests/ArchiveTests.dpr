@@ -215,7 +215,9 @@ begin
 
   Extractor.FileName := Dir + 'locked.7z';
   Extractor.Password := Secret;
-  CheckError('encrypted 7z', EArchive, 'not supported', Extractor.All);
+  CheckError('encrypted 7z', EArchive, 'only be read in ZIP', Extractor.All);
+  Extractor.FileName := Dir + 'locked.rar';
+  CheckError('encrypted RAR', EArchive, 'only be read in ZIP', Extractor.All);
   Extractor.FileName := ParamStr(0);
   CheckError('no archive', EArchive, 'no archive', Extractor.All);
   Extractor.FileName := Work + 'nothing.zip';
@@ -334,7 +336,8 @@ begin
   Events.Sorted := True;
   Extractor.OnProgress := Events.Progress;
   CheckNumber(Label1 + 'extracted', Wanted, Extractor.ExtractAll);
-  Check(Label1 + 'progress of extracting', Events.Sorted and (Events.Last > 0));
+  Check(Label1 + 'progress of extracting', Events.Sorted and
+    (Events.Last = Length(ReadText(Work + Name))));
   Check(Label1 + 'content', ReadText(Work + Target + 'source/numbers.txt') = ReadText(Source + 'numbers.txt'));
   CheckText(Label1 + 'Korean file', 'inside', ReadText(Work + Target + 'source/' + FolderWord + '/' + Hangul + '.txt'));
   CheckText(Label1 + 'empty file', '', ReadText(Work + Target + 'source/empty.txt'));

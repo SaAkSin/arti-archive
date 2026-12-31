@@ -76,7 +76,7 @@ type
     function GetWarnings: TStrings;
     function NewReader: TArchiveReader;
     procedure AskPassword(Sender: TObject; const Name: string; Attempt: Integer; var Password: string);
-    procedure Progress(Reader: TArchiveReader);
+    procedure Progress(Reader: TArchiveReader; Ready: Boolean = False);
     procedure Copy(Reader: TArchiveReader; Target: TStream);
     function PathOf(const Name: string): string;
     procedure NeedFolder(const Path: string);
@@ -408,13 +408,18 @@ begin
     Result.OnPassword := AskPassword;
 end;
 
-procedure TArchiveExtractor.Progress(Reader: TArchiveReader);
+procedure TArchiveExtractor.Progress(Reader: TArchiveReader; Ready: Boolean);
 var
   Cancel: Boolean;
+  Done: Int64;
 begin
   if not Assigned(FOnProgress) then Exit;
   Cancel := False;
-  FOnProgress(Self, Reader.Item.Name, Reader.Position, Reader.Size, Cancel);
+  { The end of a ZIP file, where the names are, is not read again. }
+  Done := Reader.Position;
+  if Ready then
+    Done := Reader.Size;
+  FOnProgress(Self, Reader.Item.Name, Done, Reader.Size, Cancel);
   if Cancel then
     raise EArchiveCancelled.Create('The extraction was cancelled.');
 end;
@@ -790,6 +795,7 @@ begin
     { Writing into a folder changes its time. }
     for I := FFolders.Count - 1 downto 0 do
       SetTime(FFolders[I], UnixToDateTime(PtrInt(FFolders.Objects[I]), False));
+    Progress(Reader, True);
   finally
     FFolder := Given;
     Reader.Free;
@@ -845,6 +851,7 @@ begin
     while Reader.Next do
       if Reader.Item.Kind = akFile then
         Copy(Reader, nil);
+    Progress(Reader, True);
   finally
     Reader.Free;
   end;

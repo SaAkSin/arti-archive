@@ -19,7 +19,8 @@ type
 
   { What can be written. Many more formats can be read, and are recognized by their content. afAuto goes by the name. }
   TArchiveFormat = (afAuto, afZip, af7z, afTar, afTarGz, afTarBz2, afTarXz, afTarZst);
-  { For ZIP. aeTraditional is weak: take it only for programs that cannot read the others, such as the Explorer. }
+  { For ZIP. aeTraditional is weak: take it only for programs that cannot read the
+    others, as is said of the Explorer of Windows. }
   TArchiveEncryption = (aeAES256, aeAES128, aeTraditional);
   TArchiveItemKind = (akFile, akDirectory, akSymLink, akHardLink, akOther);
 
@@ -232,8 +233,8 @@ var
   I, N: Integer;
   C, Last: Word;
 begin
-  { The letters begin with E1 in UTF-8. }
-  if (Pos(#$E1, Utf8) = 0) or not IsUtf8(Utf8) then Exit(Utf8);
+  { In UTF-8 the letters begin with E1. }
+  if (IndexByte(PAnsiChar(Utf8)^, Length(Utf8), $E1) < 0) or not IsUtf8(Utf8) then Exit(Utf8);
   Source := UTF8Decode(Utf8);
   SetLength(Target, Length(Source));
   N := 0;
@@ -799,6 +800,10 @@ begin
   if (FEntry = nil) or FDone then
     raise EArchive.Create('There is no entry to read. Call Next first.');
   if Count <= 0 then Exit(0);
+  { Libarchive would take the encrypted data of some of them for damaged ones. }
+  if FItem.Encrypted and (archive_format(FArchive) and ARCHIVE_FORMAT_BASE_MASK <> ARCHIVE_FORMAT_ZIP) then
+    raise EArchive.CreateFmt('%s is encrypted. That can only be read in ZIP files, and this is %s.', [FItem.Name,
+      FormatName]);
   Before := arti_archive_enter();
   try
     repeat

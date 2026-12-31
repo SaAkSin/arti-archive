@@ -4,7 +4,7 @@ unit FormTest;
 interface
 
 uses
-  SysUtils, Classes, TestFramework, Vcl.Forms, ArtiArchive.Components;
+  SysUtils, Classes, TestFramework, Vcl.Forms, ArtiArchive.Files, ArtiArchive.Components;
 
 type
   TFormTest = class(TTestCase)
@@ -15,6 +15,7 @@ type
     procedure TestDefaults;
     procedure TestStreaming;
     procedure TestProgress;
+    procedure TestNames;
   end;
 
 implementation
@@ -111,6 +112,16 @@ begin
     Maker.Free;
     DeleteFile(Name);
   end;
+end;
+
+{ Programs of Arti Studio are compiled with other options than tests/ArchiveTests.dpr. }
+procedure TFormTest.TestNames;
+var
+  Apart: UnicodeString;
+begin
+  Apart := UnicodeString('가 ') + UnicodeChar($1112) + UnicodeChar($1161) + UnicodeChar($11AB);
+  CheckEquals('가 한', ComposeHangul(UTF8Encode(Apart)));
+  CheckEquals('é 가', ComposeHangul('é 가'));
 end;
 
 initialization
