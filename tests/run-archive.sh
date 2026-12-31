@@ -43,11 +43,8 @@ if command -v 7z > /dev/null; then
   [ "$PLATFORM" != linux64 ] || seven aes.zip 비밀
   seven aes128.zip secret
   seven old.zip secret
-  # The old 7-Zip of Homebrew shows the letters taken apart.
-  case $PLATFORM in
-    macos-*) ;;
-    *) 7z l -sccUTF-8 best.7z > 7z.log; grep -q '한글.txt' 7z.log || { cat 7z.log; echo "The name is wrong."; exit 1; } ;;
-  esac
+  7z l -sccUTF-8 best.7z > 7z.log
+  grep -q '한글.txt' 7z.log || { cat 7z.log; echo "The name is wrong."; exit 1; }
   echo "7-Zip reads the ZIP and 7z files."
 else
   echo "Left out: 7-Zip is not here."
@@ -55,10 +52,10 @@ fi
 PYTHON=$(command -v python3 || command -v python || true)
 if [ -n "$PYTHON" ]; then
   # Python takes a name for UTF-8 only when the file says that it is.
-  "$PYTHON" -I -c 'import zipfile
-names = zipfile.ZipFile("plain.zip").namelist()
-assert "source/\ud3f4\ub354/\ud55c\uae00.txt" in names, ascii(names)'
-  echo "Python reads the Korean names in the ZIP file."
+  "$PYTHON" -I -c 'import tarfile, zipfile
+for names in zipfile.ZipFile("plain.zip").namelist(), tarfile.open("all.tar").getnames():
+    assert "source/\ud3f4\ub354/\ud55c\uae00.txt" in names, ascii(names)'
+  echo "Python reads the Korean names in the ZIP and TAR files."
 fi
 if [ "$PLATFORM" != win64 ]; then
   for FILE in all.tar all.tar.gz all.tar.bz2 all.tar.xz; do tar tf "$FILE" > /dev/null; done

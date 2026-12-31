@@ -1024,6 +1024,19 @@ begin
   Check(archive_write_open2(FArchive, Self, nil, WriteBytes, nil, nil), FFileName);
 end;
 
+{$ifdef MSWINDOWS}
+function WideName(const Name: string): UnicodeString;
+begin
+  Result := UTF8Decode(Name);
+end;
+{$else}
+{ Here wchar_t of C has 4 bytes. }
+function WideName(const Name: string): UCS4String;
+begin
+  Result := UnicodeStringToUCS4String(UTF8Decode(Name));
+end;
+{$endif}
+
 procedure TArchiveWriter.Header(const Name: string; Kind: Cardinal; Size: Int64; Modified: TDateTime; Mode: Integer;
   const Target: string);
 var
@@ -1058,20 +1071,12 @@ begin
     Given := Clean;
     if Kind = AE_IFDIR then
       Given := Given + '/';
-    {$ifdef MSWINDOWS}
-    { There libarchive makes the other encodings only of this one. }
-    archive_entry_copy_pathname_w(FEntry, PWideChar(UTF8Decode(Given)));
-    {$else}
-    archive_entry_set_pathname_utf8(FEntry, PAnsiChar(Given));
-    {$endif}
+    { Not as UTF-8. On macOS libarchive then takes the Korean letters apart, and on Windows the 7z format gets no name. }
+    archive_entry_copy_pathname_w(FEntry, Pointer(WideName(Given)));
     archive_entry_set_filetype(FEntry, Kind);
     archive_entry_set_perm(FEntry, Mode and &777);
     if Kind = AE_IFLNK then
-      {$ifdef MSWINDOWS}
-      archive_entry_copy_symlink_w(FEntry, PWideChar(UTF8Decode(ComposeHangul(Target))));
-      {$else}
-      archive_entry_set_symlink_utf8(FEntry, PAnsiChar(ComposeHangul(Target)));
-      {$endif}
+      archive_entry_copy_symlink_w(FEntry, Pointer(WideName(ComposeHangul(Target))));
     archive_entry_set_size(FEntry, Size);
     if Modified = 0 then
       Modified := Now;
