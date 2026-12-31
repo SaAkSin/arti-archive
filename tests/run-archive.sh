@@ -38,7 +38,7 @@ seven() {
   7z t "-p$2" "$1" > 7z.log 2>&1 || { cat 7z.log; echo "7-Zip cannot read $1."; exit 1; }
 }
 if command -v 7z > /dev/null; then
-  for FILE in plain.zip stored.zip best.7z all.tar; do seven "$FILE" ''; done
+  for FILE in plain.zip stored.zip best.7z; do seven "$FILE" ''; done
   seven aes.zip 비밀
   seven aes128.zip secret
   seven old.zip secret

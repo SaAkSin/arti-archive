@@ -67,7 +67,7 @@ type
   private
     FFileName, FFolder, FPassword: string;
     FOverwrite: TArchiveOverwrite;
-    FMaxTotalSize, FWritten: Int64;
+    FMaxTotalSize, FWritten, FDone: Int64;
     FNameCodePage: Integer;
     FWarnings, FNames, FPaths, FLinks, FFolders, FGood: TStringList;
     FOnPassword: TArchivePasswordEvent;
@@ -401,6 +401,7 @@ begin
   if FFileName = '' then
     raise EArchive.Create('FileName is empty.');
   FWritten := 0;
+  FDone := 0;
   Result := TArchiveReader.Create(FFileName);
   Result.Password := FPassword;
   Result.NameCodePage := FNameCodePage;
@@ -411,15 +412,13 @@ end;
 procedure TArchiveExtractor.Progress(Reader: TArchiveReader; Ready: Boolean);
 var
   Cancel: Boolean;
-  Done: Int64;
 begin
   if not Assigned(FOnProgress) then Exit;
   Cancel := False;
   { The end of a ZIP file, where the names are, is not read again. }
-  Done := Reader.Position;
   if Ready then
-    Done := Reader.Size;
-  FOnProgress(Self, Reader.Item.Name, Done, Reader.Size, Cancel);
+    FDone := Reader.Size;
+  FOnProgress(Self, Reader.Item.Name, FDone, Reader.Size, Cancel);
   if Cancel then
     raise EArchiveCancelled.Create('The extraction was cancelled.');
 end;
@@ -434,6 +433,9 @@ begin
   repeat
     Count := Reader.Read(Data[0], Length(Data));
     Inc(FWritten, Count);
+    { Between the data the place says nothing: ZIP and 7z have the names at the end, and those are read first. }
+    if (Count > 0) and (Reader.Position > FDone) then
+      FDone := Reader.Position;
     if (FMaxTotalSize > 0) and (FWritten > FMaxTotalSize) then
       raise EArchive.CreateFmt('The files in %s are larger than the %d bytes that are allowed.', [FFileName,
         FMaxTotalSize]);
